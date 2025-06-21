@@ -23,6 +23,7 @@ import {
   Infinity,
 } from "lucide-react"
 import Link from "next/link"
+import { trackEvent, trackFeatureUsage } from "@/components/analytics"
 
 export default function LandingPage() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -119,15 +120,27 @@ export default function LandingPage() {
 
             {/* Desktop Navigation */}
             <div className="hidden md:flex items-center space-x-8">
-              <Link href="#features" className="text-gray-300 hover:text-yellow-400 transition-colors relative group">
+              <Link
+                href="#features"
+                className="text-gray-300 hover:text-yellow-400 transition-colors relative group"
+                onClick={() => trackFeatureUsage("navigation", "#features")}
+              >
                 Features
                 <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-yellow-400 to-yellow-600 group-hover:w-full transition-all duration-300"></span>
               </Link>
-              <Link href="#pricing" className="text-gray-300 hover:text-yellow-400 transition-colors relative group">
+              <Link
+                href="#pricing"
+                className="text-gray-300 hover:text-yellow-400 transition-colors relative group"
+                onClick={() => trackFeatureUsage("navigation", "#pricing")}
+              >
                 Pricing
                 <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-yellow-400 to-yellow-600 group-hover:w-full transition-all duration-300"></span>
               </Link>
-              <Link href="#gallery" className="text-gray-300 hover:text-yellow-400 transition-colors relative group">
+              <Link
+                href="#gallery"
+                className="text-gray-300 hover:text-yellow-400 transition-colors relative group"
+                onClick={() => trackFeatureUsage("navigation", "#gallery")}
+              >
                 Gallery
                 <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-yellow-400 to-yellow-600 group-hover:w-full transition-all duration-300"></span>
               </Link>
@@ -216,6 +229,7 @@ export default function LandingPage() {
                 <Button
                   size="lg"
                   className="bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-600 hover:to-amber-700 text-black font-bold text-xl px-10 py-6 shadow-2xl shadow-yellow-500/25 transform hover:scale-105 transition-all duration-300"
+                  onClick={() => trackEvent("cta_click", { button: "hero_signup", location: "hero" })}
                 >
                   <Crown className="w-6 h-6 mr-3" />
                   Start Free with 20 AI Credits
@@ -226,6 +240,7 @@ export default function LandingPage() {
                 size="lg"
                 variant="outline"
                 className="border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10 px-10 py-6 text-xl"
+                onClick={() => trackEvent("cta_click", { button: "demo", location: "hero" })}
               >
                 <Play className="w-6 h-6 mr-3" />
                 Watch Magic Demo
@@ -363,7 +378,12 @@ export default function LandingPage() {
                   </div>
                 </div>
                 <Link href="/auth/signup" className="block">
-                  <Button className="w-full bg-gray-700 hover:bg-gray-600 text-white">Start Free</Button>
+                  <Button
+                    className="w-full bg-gray-700 hover:bg-gray-600 text-white"
+                    onClick={() => trackEvent("cta_click", { button: "upgrade", plan: "free", location: "pricing" })}
+                  >
+                    Start Free
+                  </Button>
                 </Link>
               </CardContent>
             </Card>
@@ -408,7 +428,10 @@ export default function LandingPage() {
                   </div>
                 </div>
                 <Link href="/auth/signup" className="block">
-                  <Button className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white">
+                  <Button
+                    className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white"
+                    onClick={() => trackEvent("cta_click", { button: "upgrade", plan: "pro", location: "pricing" })}
+                  >
                     <Zap className="w-4 h-4 mr-2" />
                     Upgrade to Pro
                   </Button>
@@ -456,7 +479,12 @@ export default function LandingPage() {
                   </div>
                 </div>
                 <Link href="/auth/signup" className="block">
-                  <Button className="w-full bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-600 hover:to-amber-700 text-black font-bold">
+                  <Button
+                    className="w-full bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-600 hover:to-amber-700 text-black font-bold"
+                    onClick={() =>
+                      trackEvent("cta_click", { button: "upgrade", plan: "platinum", location: "pricing" })
+                    }
+                  >
                     <Crown className="w-4 h-4 mr-2" />
                     Go Platinum
                   </Button>

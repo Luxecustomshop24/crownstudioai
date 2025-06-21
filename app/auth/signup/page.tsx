@@ -11,6 +11,7 @@ import { CrownLogo } from "@/components/crown-logo"
 import { Crown, Mail, Lock, User, Loader2, Star, Sparkles, Brain } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { trackSignup, trackError } from "@/components/analytics"
 
 export default function SignUpPage() {
   const [formData, setFormData] = useState({
@@ -55,11 +56,13 @@ export default function SignUpPage() {
       const data = await response.json()
 
       if (data.success) {
+        trackSignup("email", "trial")
         setSuccess(data.message)
         setTimeout(() => {
           router.push("/auth/signin?message=Account created successfully")
         }, 2000)
       } else {
+        trackError("signup_failed", data.error, "signup_form")
         setError(data.error)
       }
     } catch (error) {

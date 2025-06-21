@@ -28,6 +28,7 @@ import { AIDesignAgent } from "@/components/ai-design-agent"
 import { TemplateGallery } from "@/components/template-gallery"
 import { LayerPanel } from "@/components/layer-panel"
 import { PropertiesPanel } from "@/components/properties-panel"
+import { trackDesignCreated, trackFeatureUsage, trackExport } from "@/components/analytics"
 
 interface CanvasElement {
   id: string
@@ -51,7 +52,7 @@ interface CanvasElement {
 export default function EditorPage() {
   const [elements, setElements] = useState<CanvasElement[]>([])
   const [selectedElement, setSelectedElement] = useState<string | null>(null)
-  const [tool, setTool] = useState<"select" | "text" | "image" | "rectangle" | "circle">("select")
+  const [tool, setToolState] = useState<"select" | "text" | "image" | "rectangle" | "circle">("select")
   const [showAI, setShowAI] = useState(false)
   const [showTemplates, setShowTemplates] = useState(false)
   const [zoom, setZoom] = useState(100)
@@ -80,6 +81,10 @@ export default function EditorPage() {
     }
     setElements([...elements, newElement])
     setSelectedElement(newElement.id)
+
+    // Track design element creation
+    trackDesignCreated(type, false)
+    trackFeatureUsage("add_element", type)
   }
 
   const updateElement = (id: string, updates: Partial<CanvasElement>) => {
@@ -116,6 +121,11 @@ export default function EditorPage() {
     console.log("Applying royal content:", content)
   }, [])
 
+  const setTool = (newTool: typeof tool) => {
+    trackFeatureUsage("tool_select", newTool)
+    setToolState(newTool)
+  }
+
   return (
     <div className="h-screen flex flex-col bg-gradient-to-br from-slate-950 to-gray-900">
       {/* Royal Header */}
@@ -145,6 +155,10 @@ export default function EditorPage() {
           <Button
             size="sm"
             className="bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-600 hover:to-amber-700 text-black font-semibold"
+            onClick={() => {
+              trackExport("png", "custom_design")
+              trackFeatureUsage("export", "png")
+            }}
           >
             <Download className="w-4 h-4 mr-1" />
             Export

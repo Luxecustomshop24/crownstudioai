@@ -15,12 +15,13 @@ function getSupabaseClient() {
 
 async function getUserFromToken(request: NextRequest) {
   const supabase = getSupabaseClient()
-  if (!supabase || !process.env.JWT_SECRET) return null
+  if (!supabase) return null
 
   const token = request.cookies.get("auth-token")?.value
   if (!token) return null
 
   try {
+    if (!process.env.JWT_SECRET) return null
     const decoded = jwt.verify(token, process.env.JWT_SECRET) as { userId: string }
     const { data: user } = await supabase.from("users").select("*").eq("id", decoded.userId).single()
     return user

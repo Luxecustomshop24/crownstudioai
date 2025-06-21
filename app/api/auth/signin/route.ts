@@ -8,7 +8,7 @@ function getSupabaseClient() {
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
   if (!supabaseUrl || !supabaseKey) {
-    throw new Error("Supabase environment variables are required")
+    return null
   }
 
   return createClient(supabaseUrl, supabaseKey)
@@ -16,13 +16,16 @@ function getSupabaseClient() {
 
 export async function POST(request: NextRequest) {
   try {
+    const supabase = getSupabaseClient()
+    if (!supabase) {
+      return NextResponse.json({ error: "Database not configured" }, { status: 503 })
+    }
+
     const { email, password } = await request.json()
 
     if (!email || !password) {
       return NextResponse.json({ error: "Email and password are required" }, { status: 400 })
     }
-
-    const supabase = getSupabaseClient()
 
     // Find user
     const { data: user, error } = await supabase.from("users").select("*").eq("email", email).single()
@@ -39,7 +42,7 @@ export async function POST(request: NextRequest) {
 
     // Generate JWT token
     if (!process.env.JWT_SECRET) {
-      return NextResponse.json({ error: "Server configuration error" }, { status: 500 })
+      return NextResponse.json({ error: "Authentication not configured" }, { status: 503 })
     }
 
     const token = jwt.sign({ userId: user.id, email: user.email }, process.env.JWT_SECRET, { expiresIn: "7d" })

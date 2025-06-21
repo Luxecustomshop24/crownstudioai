@@ -1,0 +1,26 @@
+# DNS Records for Crown Studio AI
+
+# A Record (for root domain)
+Type: A
+Name: @
+Value: 76.76.19.164
+TTL: 3600
+
+# CNAME Record (for www subdomain)
+Type: CNAME
+Name: www
+Value: cname.vercel-dns.com
+TTL: 3600
+
+# Optional: Redirect www to non-www
+Type: CNAME
+Name: www
+Value: crownstudio.ai
+TTL: 3600
+
+# For email (if using custom email)
+Type: MX
+Name: @
+Value: mx1.youremailprovider.com
+Priority: 10
+TTL: 3600

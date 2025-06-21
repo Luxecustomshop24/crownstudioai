@@ -7,7 +7,7 @@ function getSupabaseClient() {
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
   if (!supabaseUrl || !supabaseKey) {
-    throw new Error("Supabase environment variables are required")
+    return null
   }
 
   return createClient(supabaseUrl, supabaseKey)
@@ -15,13 +15,16 @@ function getSupabaseClient() {
 
 export async function POST(request: NextRequest) {
   try {
+    const supabase = getSupabaseClient()
+    if (!supabase) {
+      return NextResponse.json({ error: "Database not configured" }, { status: 503 })
+    }
+
     const { email, password, name } = await request.json()
 
     if (!email || !password || !name) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
     }
-
-    const supabase = getSupabaseClient()
 
     // Check if user already exists
     const { data: existingUser } = await supabase.from("users").select("id").eq("email", email).single()

@@ -22,6 +22,7 @@ import {
   Lightbulb,
   Zap,
 } from "lucide-react"
+import { trackAIGeneration, trackFeatureUsage, trackError } from "@/components/analytics"
 
 interface AIDesignAgentProps {
   onAddElement: (type: "text" | "image" | "shape") => void
@@ -95,7 +96,10 @@ export function AIDesignAgent({ onAddElement, onApplyPalette, onApplyContent }: 
 
       if (data.success) {
         setSuggestions(data.suggestions)
+        trackAIGeneration("design_suggestions", 1)
+        trackFeatureUsage("ai_design_generation", "general")
       } else {
+        trackError("ai_generation_failed", data.error, "design_generation")
         console.error("Design generation failed:", data.error)
       }
     } catch (error) {
@@ -126,7 +130,10 @@ export function AIDesignAgent({ onAddElement, onApplyPalette, onApplyContent }: 
 
       if (data.success) {
         setGeneratedContent(data.content)
+        trackAIGeneration("content_generation", 1)
+        trackFeatureUsage("ai_content_generation", contentType)
       } else {
+        trackError("ai_generation_failed", data.error, "content_generation")
         console.error("Content generation failed:", data.error)
       }
     } catch (error) {
@@ -157,7 +164,10 @@ export function AIDesignAgent({ onAddElement, onApplyPalette, onApplyContent }: 
 
       if (data.success) {
         setGeneratedPalette(data.palette)
+        trackAIGeneration("color_palette", 1)
+        trackFeatureUsage("ai_color_generation", colorMood)
       } else {
+        trackError("ai_generation_failed", data.error, "color_palette")
         console.error("Color palette generation failed:", data.error)
       }
     } catch (error) {

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Zap, Crown, Sparkles } from "lucide-react"
+import { trackTokenDepletion, trackEvent } from "@/components/analytics"
 
 interface TokenDisplayProps {
   onUpgrade?: () => void
@@ -25,6 +26,11 @@ export function TokenDisplay({ onUpgrade }: TokenDisplayProps) {
         const data = await response.json()
         setTokens(data.tokens)
         setPlan(data.plan)
+
+        // Track low token events for conversion optimization
+        if (data.plan === "trial") {
+          trackTokenDepletion(data.tokens, data.plan)
+        }
       }
     } catch (error) {
       console.error("Failed to fetch tokens:", error)
@@ -72,7 +78,14 @@ export function TokenDisplay({ onUpgrade }: TokenDisplayProps) {
       {tokens !== null && tokens <= 2 && (
         <Button
           size="sm"
-          onClick={onUpgrade}
+          onClick={() => {
+            trackEvent("upgrade_prompt_click", {
+              tokens_remaining: tokens,
+              location: "token_display",
+              urgency: tokens <= 2 ? "high" : "medium",
+            })
+            if (onUpgrade) onUpgrade()
+          }}
           className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-xs"
         >
           Upgrade

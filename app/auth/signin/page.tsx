@@ -11,6 +11,7 @@ import { CrownLogo } from "@/components/crown-logo"
 import { Crown, Mail, Lock, Loader2, CheckCircle, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
+import { trackLogin, trackError, trackUserProperty } from "@/components/analytics"
 
 export default function SignInPage() {
   const [formData, setFormData] = useState({
@@ -45,8 +46,15 @@ export default function SignInPage() {
       const data = await response.json()
 
       if (data.success) {
+        trackLogin("email")
+        trackUserProperty({
+          user_type: data.user.plan === "trial" ? "trial_user" : "paid_user",
+          subscription_plan: data.user.plan,
+          tokens_remaining: data.user.tokens,
+        })
         router.push("/editor")
       } else {
+        trackError("login_failed", data.error, "signin_form")
         setError(data.error)
       }
     } catch (error) {
