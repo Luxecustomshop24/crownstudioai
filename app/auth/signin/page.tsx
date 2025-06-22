@@ -80,6 +80,9 @@ export default function SignInPage() {
               <div className="flex items-center space-x-2">
                 <CheckCircle className="w-5 h-5 text-green-400" />
                 <p className="text-green-300 text-sm">{message}</p>
+                <Link href="/auth/reset-password" className="ml-2 text-yellow-400 underline">
+                  Reset Password
+                </Link>
               </div>
             </div>
           )}
@@ -118,6 +121,11 @@ export default function SignInPage() {
                   className="pl-10 bg-black/20 border-yellow-500/30 text-white placeholder:text-gray-400 focus:border-yellow-500"
                   required
                 />
+              </div>
+              <div className="text-right">
+                <Link href="/auth/forgot-password" className="text-yellow-400 hover:text-yellow-300 text-sm font-medium">
+                  Forgot your password?
+                </Link>
               </div>
             </div>
 
