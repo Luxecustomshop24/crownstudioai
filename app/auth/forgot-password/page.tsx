@@ -1,19 +1,33 @@
 "use client"
 
-import { useState } from "react"
+import { useState, FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Mail } from "lucide-react"
 
+/**
+ * Renders the Forgot Password page, allowing users to request a password reset link via email.
+ *
+ * This component displays a form where users can enter their email address to receive a password reset link.
+ * It handles form submission, displays loading and error states, and shows a confirmation message when the reset link is sent.
+ *
+ * @component
+ * @returns {JSX.Element} The Forgot Password page UI.
+ *
+ * @example
+ * ```tsx
+ * <ForgotPasswordPage />
+ * ```
+ */
 export default function ForgotPasswordPage() {
     const [email, setEmail] = useState("")
     const [sent, setSent] = useState(false)
     const [error, setError] = useState("")
     const [loading, setLoading] = useState(false)
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault()
         setError("")
         setLoading(true)
@@ -23,10 +37,19 @@ export default function ForgotPasswordPage() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email }),
             })
-            const data = await res.json()
+            let data: { success?: boolean; error?: string } = {}
+            try {
+                data = await res.json()
+            } catch {
+                // If response is not JSON, keep data as empty object
+            }
+            if (!res.ok) {
+                setError(data.error || "Failed to send reset link.")
+                return
+            }
             if (data.success) setSent(true)
             else setError(data.error || "Failed to send reset link.")
-        } catch {
+        } catch (err) {
             setError("Something went wrong. Please try again.")
         } finally {
             setLoading(false)

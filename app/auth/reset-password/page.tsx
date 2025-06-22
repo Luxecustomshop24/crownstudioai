@@ -1,13 +1,13 @@
 "use client"
 
-import { useState } from "react"
+import React, { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
-export default function ResetPasswordPage() {
+const ResetPasswordPage: React.FC = () => {
     const router = useRouter()
     const searchParams = useSearchParams()
     const [password, setPassword] = useState("")
@@ -19,7 +19,7 @@ export default function ResetPasswordPage() {
     const token = searchParams.get("token")
     const email = searchParams.get("email")
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault()
         setError("")
         if (password.length < 6) return setError("Password must be at least 6 characters.")
@@ -85,3 +85,5 @@ export default function ResetPasswordPage() {
         </div>
     )
 }
+
+export default ResetPasswordPage

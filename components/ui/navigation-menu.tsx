@@ -2,6 +2,7 @@ import * as React from "react"
 import * as NavigationMenuPrimitive from "@radix-ui/react-navigation-menu"
 import { cva } from "class-variance-authority"
 import { ChevronDown } from "lucide-react"
+import Link from "next/link"
 
 import { cn } from "@/lib/utils"
 
@@ -126,3 +127,8 @@ export {
   NavigationMenuIndicator,
   NavigationMenuViewport,
 }
+
+// Add this to the NavigationMenu or NavigationMenuList children where navigation links are rendered
+<NavigationMenuItem>
+  <Link href="/pricing" className="px-4 py-2 text-yellow-400 hover:text-yellow-300 font-medium">Pricing</Link>
+</NavigationMenuItem>
