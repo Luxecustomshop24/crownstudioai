@@ -4,7 +4,6 @@ import React from "react"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import Image from "next/image"
-import styles from "./page.module.css"
 
 interface Package {
     name: string
@@ -101,7 +100,6 @@ const PricingPage: React.FC = () => {
                             >
                                 {pkg.desc}
                             </p>
-                            <p className="mb-4 text-center text-base md:text-lg" style={{ color: pkg.titleClass.includes('indigo') ? '#3730a3' : undefined }}>{pkg.desc}</p>
                             <span className={`text-4xl font-extrabold mb-4 ${pkg.priceClass}`}>{pkg.price}</span>
                             {pkg.form ? (
                                 <form action="/api/checkout" method="POST" className="w-full">

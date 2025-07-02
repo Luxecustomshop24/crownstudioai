@@ -3,7 +3,11 @@
 exports.__esModule = true;
 var react_1 = require("react");
 var button_1 = require("@/components/ui/button");
-var link_1 = require("next/link");
+/**
+ * Imports the Link component from the 'next/link' package.
+ * Typically used for client-side navigation between routes in Next.js applications.
+ * @type {import('next/link').default}
+ */
 var image_1 = require("next/image");
 var packages = [
     {
@@ -53,6 +57,13 @@ var packages = [
         shadowClass: "shadow-2xl"
     },
 ];
+/**
+ * Renders the pricing page for Crown Studio AI, displaying available packages and their features.
+ * Each package is presented with its name, image, description, price, and a call-to-action button.
+ * Some packages include a form for subscription or purchase.
+ *
+ * @returns {JSX.Element} The pricing page component.
+ */
 var PricingPage = function () {
     return (react_1["default"].createElement("div", { className: "min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-[#1a1333] via-[#2d2250] to-[#1a1333] p-4" },
         react_1["default"].createElement("div", { className: "w-full max-w-5xl bg-black/50 backdrop-blur-2xl border border-yellow-500/40 rounded-3xl p-10 shadow-2xl" },
