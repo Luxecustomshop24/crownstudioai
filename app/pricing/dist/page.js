@@ -8,6 +8,7 @@ var button_1 = require("@/components/ui/button");
  * Typically used for client-side navigation between routes in Next.js applications.
  * @type {import('next/link').default}
  */
+var link_1 = require("next/link");
 var image_1 = require("next/image");
 var packages = [
     {
