@@ -5,186 +5,193 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import {
-  Sparkles,
-  Wand2,
-  Palette,
-  Layout,
-  Type,
-  ImageIcon,
-  Loader2,
-  Copy,
-  CheckCircle,
-  Lightbulb,
-  Zap,
-} from "lucide-react"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Sparkles, Wand2, Palette, Layout, Type, ImageIcon, Lightbulb, Target, MessageSquare, Zap } from "lucide-react"
+
+interface CanvasElement {
+  id: string
+  type: "text" | "image" | "shape"
+  x: number
+  y: number
+  width: number
+  height: number
+  content?: string
+  src?: string
+  color?: string
+  backgroundColor?: string
+  fontSize?: number
+  fontFamily?: string
+  rotation?: number
+  opacity?: number
+}
 
 interface AIDesignAgentProps {
   onAddElement: (type: "text" | "image" | "shape") => void
-  onApplyPalette?: (colors: any[]) => void
-  onApplyContent?: (content: any) => void
+  onAddElements: (elements: CanvasElement[]) => void
+  currentElements: CanvasElement[]
 }
 
 interface DesignSuggestion {
-  layout: {
-    style: string
-    arrangement: string
-    hierarchy: string[]
-  }
-  colorPalette: Array<{
-    color: string
-    name: string
-    usage: string
-  }>
-  typography: {
-    primaryFont: string
-    secondaryFont: string
-    headlineSize: number
-    bodySize: number
-  }
-  content: {
-    headline: string
-    subheadline: string
-    bodyText: string
-    cta: string
-  }
-  visualElements: Array<{
-    type: string
-    description: string
-    position: string
-  }>
-  styleDirection: string
+  category: string
+  suggestion: string
+  priority: string
+  elementId?: string
 }
 
-export function AIDesignAgent({ onAddElement, onApplyPalette, onApplyContent }: AIDesignAgentProps) {
+export function AIDesignAgent({ onAddElement, onAddElements, currentElements }: AIDesignAgentProps) {
   const [prompt, setPrompt] = useState("")
+  const [designType, setDesignType] = useState("social-media")
   const [isGenerating, setIsGenerating] = useState(false)
-  const [suggestions, setSuggestions] = useState<DesignSuggestion | null>(null)
-  const [contentType, setContentType] = useState("headline")
-  const [contentContext, setContentContext] = useState("")
-  const [contentStyle, setContentStyle] = useState("professional")
+  const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [isGeneratingContent, setIsGeneratingContent] = useState(false)
+
+  const [suggestions, setSuggestions] = useState<string[]>([])
+  const [colorPalette, setColorPalette] = useState<string[]>([])
+  const [improvements, setImprovements] = useState<DesignSuggestion[]>([])
+  const [overallScore, setOverallScore] = useState<number | null>(null)
+
+  const [contentType, setContentType] = useState("headline")
+  const [contentTopic, setContentTopic] = useState("")
+  const [contentTone, setContentTone] = useState("professional")
   const [generatedContent, setGeneratedContent] = useState("")
-  const [colorPrompt, setColorPrompt] = useState("")
-  const [colorMood, setColorMood] = useState("professional")
-  const [isGeneratingColors, setIsGeneratingColors] = useState(false)
-  const [generatedPalette, setGeneratedPalette] = useState<any[]>([])
-  const [copiedColor, setCopiedColor] = useState<string | null>(null)
 
   const generateDesign = async () => {
     if (!prompt.trim()) return
 
     setIsGenerating(true)
-    setSuggestions(null)
+    setSuggestions([])
+    setColorPalette([])
 
     try {
-      const response = await fetch("/api/ai/generate-design", {
+      const response = await fetch("/api/generate-design", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           prompt: prompt.trim(),
-          designType: "general",
+          designType,
         }),
       })
 
+      if (!response.ok) {
+        throw new Error("Failed to generate design")
+      }
+
       const data = await response.json()
 
-      if (data.success) {
-        setSuggestions(data.suggestions)
-      } else {
-        console.error("Design generation failed:", data.error)
+      setSuggestions(data.suggestions || [])
+      setColorPalette(data.colorPalette || [])
+
+      // Add generated elements to canvas
+      if (data.elements && data.elements.length > 0) {
+        const elementsWithIds = data.elements.map((el: any, index: number) => ({
+          ...el,
+          id: `ai-element-${Date.now()}-${index}`,
+        }))
+        onAddElements(elementsWithIds)
       }
     } catch (error) {
-      console.error("Error generating design:", error)
+      console.error("Design generation failed:", error)
+      setSuggestions(["Failed to generate design. Please try again."])
     } finally {
       setIsGenerating(false)
     }
   }
 
+  const analyzeDesign = async () => {
+    if (currentElements.length === 0) {
+      setImprovements([
+        {
+          category: "general",
+          suggestion: "Add some elements to your design first, then I can analyze it!",
+          priority: "high",
+        },
+      ])
+      return
+    }
+
+    setIsAnalyzing(true)
+    setImprovements([])
+    setOverallScore(null)
+
+    try {
+      const response = await fetch("/api/suggest-improvements", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          elements: currentElements,
+          designGoal: designType,
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error("Failed to analyze design")
+      }
+
+      const data = await response.json()
+
+      setImprovements(data.improvements || [])
+      setOverallScore(data.overallScore)
+      if (data.colorSuggestions) {
+        setColorPalette(data.colorSuggestions)
+      }
+    } catch (error) {
+      console.error("Design analysis failed:", error)
+      setImprovements([
+        {
+          category: "error",
+          suggestion: "Failed to analyze design. Please try again.",
+          priority: "low",
+        },
+      ])
+    } finally {
+      setIsAnalyzing(false)
+    }
+  }
+
   const generateContent = async () => {
-    if (!contentContext.trim()) return
+    if (!contentTopic.trim()) return
 
     setIsGeneratingContent(true)
     setGeneratedContent("")
 
     try {
-      const response = await fetch("/api/ai/generate-content", {
+      const response = await fetch("/api/generate-content", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
-          type: contentType,
-          context: contentContext.trim(),
-          style: contentStyle,
+          contentType,
+          topic: contentTopic.trim(),
+          tone: contentTone,
         }),
       })
 
-      const data = await response.json()
-
-      if (data.success) {
-        setGeneratedContent(data.content)
-      } else {
-        console.error("Content generation failed:", data.error)
+      if (!response.ok) {
+        throw new Error("Failed to generate content")
       }
+
+      const data = await response.json()
+      setGeneratedContent(data.content || "")
     } catch (error) {
-      console.error("Error generating content:", error)
+      console.error("Content generation failed:", error)
+      setGeneratedContent("Failed to generate content. Please try again.")
     } finally {
       setIsGeneratingContent(false)
     }
   }
 
-  const generateColorPalette = async () => {
-    if (!colorPrompt.trim()) return
-
-    setIsGeneratingColors(true)
-    setGeneratedPalette([])
-
-    try {
-      const response = await fetch("/api/ai/color-palette", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt: colorPrompt.trim(),
-          mood: colorMood,
-          colorCount: 5,
-        }),
-      })
-
-      const data = await response.json()
-
-      if (data.success) {
-        setGeneratedPalette(data.palette)
-      } else {
-        console.error("Color palette generation failed:", data.error)
-      }
-    } catch (error) {
-      console.error("Error generating palette:", error)
-    } finally {
-      setIsGeneratingColors(false)
-    }
-  }
-
-  const copyToClipboard = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopiedColor(text)
-      setTimeout(() => setCopiedColor(null), 2000)
-    } catch (error) {
-      console.error("Failed to copy:", error)
-    }
-  }
-
-  const applyDesignSuggestion = (elementType: string, suggestion: any) => {
-    if (elementType === "text" && suggestions?.content) {
+  const addContentAsText = () => {
+    if (generatedContent) {
       onAddElement("text")
-      // In a real implementation, you'd pass the content to the canvas
-    } else if (elementType === "shape") {
-      onAddElement("shape")
-    } else if (elementType === "image") {
-      onAddElement("image")
+      // Note: In a real implementation, you'd pass the content to the element
     }
   }
 
@@ -192,59 +199,113 @@ export function AIDesignAgent({ onAddElement, onApplyPalette, onApplyContent }: 
     {
       icon: Layout,
       title: "Smart Layout",
-      description: "AI-generated layouts",
-      action: () => onAddElement("shape"),
+      description: "Generate balanced layouts",
+      action: () => {
+        setPrompt("Create a modern, balanced layout with proper spacing and visual hierarchy")
+        setDesignType("layout")
+      },
     },
     {
       icon: Palette,
       title: "Color Harmony",
-      description: "Intelligent color palettes",
-      action: () => {},
+      description: "Suggest color palettes",
+      action: () => {
+        setPrompt("Suggest a harmonious color palette with good contrast and modern appeal")
+        setDesignType("color-palette")
+      },
     },
     {
       icon: Type,
       title: "Typography",
-      description: "AI text optimization",
-      action: () => onAddElement("text"),
+      description: "Optimize text hierarchy",
+      action: () => {
+        setPrompt("Create a typography system with clear hierarchy and readable fonts")
+        setDesignType("typography")
+      },
     },
     {
       icon: ImageIcon,
       title: "Visual Assets",
-      description: "Smart image suggestions",
-      action: () => onAddElement("image"),
+      description: "Generate images & icons",
+      action: () => {
+        setPrompt("Add complementary visual elements and icons to enhance the design")
+        setDesignType("visual-elements")
+      },
     },
   ]
+
+  const getPriorityColor = (priority: string) => {
+    switch (priority) {
+      case "high":
+        return "text-red-600 bg-red-50"
+      case "medium":
+        return "text-yellow-600 bg-yellow-50"
+      case "low":
+        return "text-green-600 bg-green-50"
+      default:
+        return "text-gray-600 bg-gray-50"
+    }
+  }
 
   return (
     <div className="p-4 space-y-4">
       <div className="flex items-center space-x-2 mb-4">
         <Sparkles className="w-5 h-5 text-purple-600" />
         <h3 className="font-semibold">AI Design Agent</h3>
-        <Badge variant="secondary" className="text-xs bg-green-100 text-green-700">
-          <Zap className="w-3 h-3 mr-1" />
-          Powered by xAI
+        <Badge variant="secondary" className="text-xs bg-gradient-to-r from-purple-100 to-blue-100 text-purple-700">
+          xAI Powered
         </Badge>
       </div>
 
-      <Tabs defaultValue="design" className="space-y-4">
+      <Tabs defaultValue="generate" className="w-full">
         <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="design">Design</TabsTrigger>
-          <TabsTrigger value="content">Content</TabsTrigger>
-          <TabsTrigger value="colors">Colors</TabsTrigger>
+          <TabsTrigger value="generate" className="text-xs">
+            Generate
+          </TabsTrigger>
+          <TabsTrigger value="analyze" className="text-xs">
+            Analyze
+          </TabsTrigger>
+          <TabsTrigger value="content" className="text-xs">
+            Content
+          </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="design" className="space-y-4">
+        <TabsContent value="generate" className="space-y-4">
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm">Describe Your Design Vision</CardTitle>
+              <CardTitle className="text-sm flex items-center">
+                <Wand2 className="w-4 h-4 mr-2" />
+                Design Generator
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
+              <div>
+                <Label htmlFor="designType" className="text-xs">
+                  Design Type
+                </Label>
+                <Select value={designType} onValueChange={setDesignType}>
+                  <SelectTrigger className="h-8">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="social-media">Social Media Post</SelectItem>
+                    <SelectItem value="presentation">Presentation Slide</SelectItem>
+                    <SelectItem value="poster">Poster/Flyer</SelectItem>
+                    <SelectItem value="logo">Logo Design</SelectItem>
+                    <SelectItem value="web-banner">Web Banner</SelectItem>
+                    <SelectItem value="infographic">Infographic</SelectItem>
+                    <SelectItem value="business-card">Business Card</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
               <Textarea
-                placeholder="e.g., Create a modern social media post for a tech startup with blue and purple colors, featuring a clean layout with bold typography..."
+                placeholder="e.g., Create a modern social media post for a tech startup with blue and purple colors, featuring a bold headline and clean layout..."
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 className="min-h-[80px]"
               />
+
               <Button
                 onClick={generateDesign}
                 disabled={isGenerating || !prompt.trim()}
@@ -252,114 +313,128 @@ export function AIDesignAgent({ onAddElement, onApplyPalette, onApplyContent }: 
               >
                 {isGenerating ? (
                   <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Generating Design...
+                    <Sparkles className="w-4 h-4 mr-2 animate-spin" />
+                    Generating...
                   </>
                 ) : (
                   <>
                     <Wand2 className="w-4 h-4 mr-2" />
-                    Generate Design Ideas
+                    Generate Design
                   </>
                 )}
               </Button>
             </CardContent>
           </Card>
 
-          {suggestions && (
+          {suggestions.length > 0 && (
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm flex items-center">
-                  <Lightbulb className="w-4 h-4 mr-2 text-yellow-500" />
-                  AI Design Suggestions
+                  <Lightbulb className="w-4 h-4 mr-2" />
+                  AI Suggestions
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Style Direction */}
-                <div className="p-3 bg-blue-50 rounded-lg">
-                  <h4 className="text-sm font-medium text-blue-800 mb-1">Style Direction</h4>
-                  <p className="text-sm text-blue-700">{suggestions.styleDirection}</p>
-                </div>
-
-                {/* Layout */}
+              <CardContent>
                 <div className="space-y-2">
-                  <h4 className="text-sm font-medium">Layout Recommendation</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {suggestions.layout.hierarchy.map((element, index) => (
-                      <Badge key={index} variant="outline" className="text-xs">
-                        {element}
-                      </Badge>
-                    ))}
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => applyDesignSuggestion("layout", suggestions.layout)}
-                    className="text-xs"
-                  >
-                    Apply Layout
-                  </Button>
-                </div>
-
-                {/* Typography */}
-                <div className="space-y-2">
-                  <h4 className="text-sm font-medium">Typography</h4>
-                  <div className="text-xs space-y-1">
-                    <p>
-                      Primary: {suggestions.typography.primaryFont} ({suggestions.typography.headlineSize}px)
-                    </p>
-                    <p>
-                      Secondary: {suggestions.typography.secondaryFont} ({suggestions.typography.bodySize}px)
-                    </p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => applyDesignSuggestion("text", suggestions.typography)}
-                    className="text-xs"
-                  >
-                    Apply Typography
-                  </Button>
-                </div>
-
-                {/* Content Suggestions */}
-                <div className="space-y-2">
-                  <h4 className="text-sm font-medium">Content Ideas</h4>
-                  <div className="space-y-2 text-xs">
-                    <div>
-                      <p className="font-medium">Headline:</p>
-                      <p className="text-gray-600">"{suggestions.content.headline}"</p>
+                  {suggestions.map((suggestion, index) => (
+                    <div
+                      key={index}
+                      className="p-2 bg-purple-50 rounded-lg text-sm cursor-pointer hover:bg-purple-100 transition-colors"
+                    >
+                      {suggestion}
                     </div>
-                    <div>
-                      <p className="font-medium">CTA:</p>
-                      <p className="text-gray-600">"{suggestions.content.cta}"</p>
-                    </div>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => applyDesignSuggestion("text", suggestions.content)}
-                    className="text-xs"
-                  >
-                    Use Content
-                  </Button>
+                  ))}
                 </div>
+              </CardContent>
+            </Card>
+          )}
 
-                {/* Color Palette */}
-                <div className="space-y-2">
-                  <h4 className="text-sm font-medium">Color Palette</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {suggestions.colorPalette.map((color, index) => (
-                      <div key={index} className="flex items-center space-x-1">
-                        <div
-                          className="w-6 h-6 rounded border border-gray-200 cursor-pointer"
-                          style={{ backgroundColor: color.color }}
-                          onClick={() => copyToClipboard(color.color)}
-                          title={`${color.name} - ${color.usage}`}
-                        />
-                        <span className="text-xs text-gray-600">{color.name}</span>
-                      </div>
-                    ))}
+          {colorPalette.length > 0 && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm flex items-center">
+                  <Palette className="w-4 h-4 mr-2" />
+                  Color Palette
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex space-x-2">
+                  {colorPalette.map((color, index) => (
+                    <div
+                      key={index}
+                      className="w-8 h-8 rounded-full border-2 border-gray-200 cursor-pointer hover:scale-110 transition-transform"
+                      style={{ backgroundColor: color }}
+                      title={color}
+                    />
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="analyze" className="space-y-4">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm flex items-center">
+                <Target className="w-4 h-4 mr-2" />
+                Design Analysis
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-xs text-gray-600">Get AI-powered feedback on your current design</p>
+              <Button
+                onClick={analyzeDesign}
+                disabled={isAnalyzing}
+                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+              >
+                {isAnalyzing ? (
+                  <>
+                    <Sparkles className="w-4 h-4 mr-2 animate-spin" />
+                    Analyzing...
+                  </>
+                ) : (
+                  <>
+                    <Target className="w-4 h-4 mr-2" />
+                    Analyze Design
+                  </>
+                )}
+              </Button>
+            </CardContent>
+          </Card>
+
+          {overallScore !== null && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm">Design Score</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center space-x-2">
+                  <div className="text-2xl font-bold text-blue-600">{overallScore}/10</div>
+                  <div className="flex-1 bg-gray-200 rounded-full h-2">
+                    <div
+                      className="bg-gradient-to-r from-blue-500 to-purple-500 h-2 rounded-full transition-all duration-500"
+                      style={{ width: `${overallScore * 10}%` }}
+                    />
                   </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {improvements.length > 0 && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm">Improvement Suggestions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  {improvements.map((improvement, index) => (
+                    <div key={index} className={`p-2 rounded-lg text-sm ${getPriorityColor(improvement.priority)}`}>
+                      <div className="font-medium capitalize">{improvement.category}</div>
+                      <div className="text-xs mt-1">{improvement.suggestion}</div>
+                    </div>
+                  ))}
                 </div>
               </CardContent>
             </Card>
@@ -369,199 +444,96 @@ export function AIDesignAgent({ onAddElement, onApplyPalette, onApplyContent }: 
         <TabsContent value="content" className="space-y-4">
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm">AI Content Generator</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <Label htmlFor="content-type" className="text-xs">
-                    Type
-                  </Label>
-                  <Select value={contentType} onValueChange={setContentType}>
-                    <SelectTrigger className="h-8">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="headline">Headline</SelectItem>
-                      <SelectItem value="description">Description</SelectItem>
-                      <SelectItem value="cta">Call to Action</SelectItem>
-                      <SelectItem value="social-caption">Social Caption</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="content-style" className="text-xs">
-                    Style
-                  </Label>
-                  <Select value={contentStyle} onValueChange={setContentStyle}>
-                    <SelectTrigger className="h-8">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="professional">Professional</SelectItem>
-                      <SelectItem value="casual">Casual</SelectItem>
-                      <SelectItem value="bold">Bold</SelectItem>
-                      <SelectItem value="creative">Creative</SelectItem>
-                      <SelectItem value="minimal">Minimal</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div>
-                <Label htmlFor="content-context" className="text-xs">
-                  Context
-                </Label>
-                <Input
-                  id="content-context"
-                  placeholder="e.g., eco-friendly water bottle for athletes"
-                  value={contentContext}
-                  onChange={(e) => setContentContext(e.target.value)}
-                  className="h-8"
-                />
-              </div>
-
-              <Button
-                onClick={generateContent}
-                disabled={isGeneratingContent || !contentContext.trim()}
-                className="w-full"
-              >
-                {isGeneratingContent ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Generating...
-                  </>
-                ) : (
-                  <>
-                    <Type className="w-4 h-4 mr-2" />
-                    Generate Content
-                  </>
-                )}
-              </Button>
-
-              {generatedContent && (
-                <div className="p-3 bg-green-50 rounded-lg border border-green-200">
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-sm font-medium text-green-800">Generated Content</h4>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => copyToClipboard(generatedContent)}
-                      className="h-6 w-6 p-0"
-                    >
-                      <Copy className="w-3 h-3" />
-                    </Button>
-                  </div>
-                  <p className="text-sm text-green-700">{generatedContent}</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="colors" className="space-y-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm">AI Color Palette Generator</CardTitle>
+              <CardTitle className="text-sm flex items-center">
+                <MessageSquare className="w-4 h-4 mr-2" />
+                Content Generator
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div>
-                <Label htmlFor="color-prompt" className="text-xs">
-                  Describe Your Brand/Project
+                <Label htmlFor="contentType" className="text-xs">
+                  Content Type
                 </Label>
-                <Input
-                  id="color-prompt"
-                  placeholder="e.g., modern fitness app, eco-friendly brand, luxury restaurant"
-                  value={colorPrompt}
-                  onChange={(e) => setColorPrompt(e.target.value)}
-                  className="h-8"
-                />
+                <Select value={contentType} onValueChange={setContentType}>
+                  <SelectTrigger className="h-8">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="headline">Headline</SelectItem>
+                    <SelectItem value="subheading">Subheading</SelectItem>
+                    <SelectItem value="body">Body Text</SelectItem>
+                    <SelectItem value="cta">Call to Action</SelectItem>
+                    <SelectItem value="tagline">Tagline</SelectItem>
+                    <SelectItem value="description">Description</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div>
-                <Label htmlFor="color-mood" className="text-xs">
-                  Mood
+                <Label htmlFor="contentTone" className="text-xs">
+                  Tone
                 </Label>
-                <Select value={colorMood} onValueChange={setColorMood}>
+                <Select value={contentTone} onValueChange={setContentTone}>
                   <SelectTrigger className="h-8">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="professional">Professional</SelectItem>
-                    <SelectItem value="energetic">Energetic</SelectItem>
-                    <SelectItem value="calming">Calming</SelectItem>
+                    <SelectItem value="casual">Casual</SelectItem>
+                    <SelectItem value="friendly">Friendly</SelectItem>
                     <SelectItem value="bold">Bold</SelectItem>
-                    <SelectItem value="minimal">Minimal</SelectItem>
-                    <SelectItem value="warm">Warm</SelectItem>
-                    <SelectItem value="cool">Cool</SelectItem>
+                    <SelectItem value="elegant">Elegant</SelectItem>
+                    <SelectItem value="playful">Playful</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
+              <Input
+                placeholder="Topic or subject..."
+                value={contentTopic}
+                onChange={(e) => setContentTopic(e.target.value)}
+                className="h-8"
+              />
+
               <Button
-                onClick={generateColorPalette}
-                disabled={isGeneratingColors || !colorPrompt.trim()}
-                className="w-full"
+                onClick={generateContent}
+                disabled={isGeneratingContent || !contentTopic.trim()}
+                className="w-full bg-gradient-to-r from-green-600 to-teal-600 hover:from-green-700 hover:to-teal-700"
               >
-                {isGeneratingColors ? (
+                {isGeneratingContent ? (
                   <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Generating Palette...
+                    <Sparkles className="w-4 h-4 mr-2 animate-spin" />
+                    Generating...
                   </>
                 ) : (
                   <>
-                    <Palette className="w-4 h-4 mr-2" />
-                    Generate Color Palette
+                    <Zap className="w-4 h-4 mr-2" />
+                    Generate Content
                   </>
                 )}
               </Button>
-
-              {generatedPalette.length > 0 && (
-                <div className="space-y-3">
-                  <h4 className="text-sm font-medium">Generated Palette</h4>
-                  <div className="space-y-2">
-                    {generatedPalette.map((color, index) => (
-                      <div key={index} className="flex items-center space-x-3 p-2 bg-gray-50 rounded">
-                        <div
-                          className="w-8 h-8 rounded border border-gray-200 cursor-pointer flex-shrink-0"
-                          style={{ backgroundColor: color.hex }}
-                          onClick={() => copyToClipboard(color.hex)}
-                        />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center space-x-2">
-                            <p className="text-sm font-medium">{color.name}</p>
-                            <code
-                              className="text-xs bg-white px-1 py-0.5 rounded cursor-pointer hover:bg-gray-100"
-                              onClick={() => copyToClipboard(color.hex)}
-                            >
-                              {color.hex}
-                            </code>
-                            {copiedColor === color.hex && <CheckCircle className="w-3 h-3 text-green-500" />}
-                          </div>
-                          <p className="text-xs text-gray-600">{color.usage}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  {onApplyPalette && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onApplyPalette(generatedPalette)}
-                      className="w-full"
-                    >
-                      Apply Palette to Design
-                    </Button>
-                  )}
-                </div>
-              )}
             </CardContent>
           </Card>
+
+          {generatedContent && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm">Generated Content</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="p-3 bg-gray-50 rounded-lg text-sm">{generatedContent}</div>
+                <Button onClick={addContentAsText} size="sm" className="w-full">
+                  <Type className="w-4 h-4 mr-2" />
+                  Add as Text Element
+                </Button>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
       </Tabs>
 
       <div className="space-y-2">
-        <h4 className="text-sm font-medium text-gray-700">Quick AI Actions</h4>
+        <h4 className="text-sm font-medium text-gray-700">Quick Actions</h4>
         <div className="grid grid-cols-2 gap-2">
           {quickActions.map((action, index) => (
             <Button
@@ -583,10 +555,9 @@ export function AIDesignAgent({ onAddElement, onApplyPalette, onApplyContent }: 
           <div className="flex items-start space-x-2">
             <Sparkles className="w-4 h-4 text-purple-600 mt-0.5" />
             <div>
-              <p className="text-xs font-medium text-purple-800">Powered by xAI Grok</p>
+              <p className="text-xs font-medium text-purple-800">AI-Powered</p>
               <p className="text-xs text-purple-700">
-                Advanced AI model providing intelligent design suggestions, content generation, and color theory
-                expertise.
+                Using xAI's Grok-3 for intelligent design assistance and content generation.
               </p>
             </div>
           </div>

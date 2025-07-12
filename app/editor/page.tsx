@@ -1,12 +1,11 @@
 "use client"
 
-import { useState, useRef, useCallback } from "react"
+import { useState, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import { LuxeLogo } from "@/components/luxe-logo"
-import { TokenDisplay } from "@/components/token-display"
 import {
+  Sparkles,
   Download,
   Save,
   Undo,
@@ -67,10 +66,10 @@ export default function EditorPage() {
       y: 100,
       width: type === "text" ? 200 : 150,
       height: type === "text" ? 50 : 150,
-      content: type === "text" ? "Your royal text here" : undefined,
+      content: type === "text" ? "Your text here" : undefined,
       src: type === "image" ? "/placeholder.svg?height=150&width=150" : undefined,
-      color: type === "text" ? "#FFD700" : "#FFD700",
-      backgroundColor: type === "shape" ? "#1a1a1a" : "transparent",
+      color: type === "text" ? "#000000" : "#3b82f6",
+      backgroundColor: type === "shape" ? "#e5e7eb" : "transparent",
       fontSize: type === "text" ? 24 : undefined,
       fontFamily: type === "text" ? "Inter" : undefined,
       rotation: 0,
@@ -80,6 +79,14 @@ export default function EditorPage() {
     }
     setElements([...elements, newElement])
     setSelectedElement(newElement.id)
+  }
+
+  const addElements = (newElements: CanvasElement[]) => {
+    const elementsWithIds = newElements.map((el) => ({
+      ...el,
+      id: el.id || `element-${Date.now()}-${Math.random()}`,
+    }))
+    setElements([...elements, ...elementsWithIds])
   }
 
   const updateElement = (id: string, updates: Partial<CanvasElement>) => {
@@ -108,43 +115,36 @@ export default function EditorPage() {
 
   const selectedElementData = elements.find((el) => el.id === selectedElement)
 
-  const handleApplyPalette = useCallback((palette: any[]) => {
-    console.log("Applying royal palette:", palette)
-  }, [])
-
-  const handleApplyContent = useCallback((content: any) => {
-    console.log("Applying royal content:", content)
-  }, [])
-
   return (
-    <div className="h-screen flex flex-col bg-gradient-to-br from-slate-950 to-gray-900">
-      {/* Royal Header */}
-      <header className="bg-black/40 backdrop-blur-xl border-b border-yellow-500/30 px-4 py-3 flex items-center justify-between">
+    <div className="h-screen flex flex-col bg-gray-50">
+      {/* Header */}
+      <header className="bg-white border-b px-4 py-2 flex items-center justify-between">
         <div className="flex items-center space-x-4">
-          <LuxeLogo size="sm" />
-          <Separator orientation="vertical" className="h-6 bg-yellow-500/30" />
-          <Input
-            placeholder="Untitled Royal Design"
-            className="w-48 border-0 bg-black/20 text-white placeholder:text-gray-400"
-          />
+          <div className="flex items-center space-x-2">
+            <div className="w-8 h-8 bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg flex items-center justify-center">
+              <Sparkles className="w-5 h-5 text-white" />
+            </div>
+            <span className="font-bold">DesignAI Pro</span>
+          </div>
+          <Separator orientation="vertical" className="h-6" />
+          <Input placeholder="Untitled Design" className="w-48 border-0 bg-transparent" />
         </div>
 
-        <div className="flex items-center space-x-3">
-          <TokenDisplay />
-          <Separator orientation="vertical" className="h-6 bg-yellow-500/30" />
-          <Button variant="outline" size="sm" className="border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10">
+        <div className="flex items-center space-x-2">
+          <Button variant="outline" size="sm">
             <Undo className="w-4 h-4" />
           </Button>
-          <Button variant="outline" size="sm" className="border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10">
+          <Button variant="outline" size="sm">
             <Redo className="w-4 h-4" />
           </Button>
-          <Button variant="outline" size="sm" className="border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10">
+          <Separator orientation="vertical" className="h-6" />
+          <Button variant="outline" size="sm">
             <Save className="w-4 h-4 mr-1" />
             Save
           </Button>
           <Button
             size="sm"
-            className="bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-600 hover:to-amber-700 text-black font-semibold"
+            className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
           >
             <Download className="w-4 h-4 mr-1" />
             Export
@@ -154,12 +154,12 @@ export default function EditorPage() {
 
       <div className="flex-1 flex">
         {/* Left Sidebar */}
-        <div className="w-16 bg-black/20 backdrop-blur-xl border-r border-yellow-500/20 flex flex-col items-center py-4 space-y-2">
+        <div className="w-16 bg-white border-r flex flex-col items-center py-4 space-y-2">
           <Button
             variant={tool === "select" ? "default" : "ghost"}
             size="sm"
             onClick={() => setTool("select")}
-            className={`w-10 h-10 p-0 ${tool === "select" ? "bg-gradient-to-r from-yellow-500 to-amber-600 text-black" : "text-yellow-400 hover:bg-yellow-500/10"}`}
+            className="w-10 h-10 p-0"
           >
             <Move className="w-4 h-4" />
           </Button>
@@ -167,7 +167,7 @@ export default function EditorPage() {
             variant={tool === "text" ? "default" : "ghost"}
             size="sm"
             onClick={() => setTool("text")}
-            className={`w-10 h-10 p-0 ${tool === "text" ? "bg-gradient-to-r from-yellow-500 to-amber-600 text-black" : "text-yellow-400 hover:bg-yellow-500/10"}`}
+            className="w-10 h-10 p-0"
           >
             <Type className="w-4 h-4" />
           </Button>
@@ -175,7 +175,7 @@ export default function EditorPage() {
             variant={tool === "image" ? "default" : "ghost"}
             size="sm"
             onClick={() => setTool("image")}
-            className={`w-10 h-10 p-0 ${tool === "image" ? "bg-gradient-to-r from-yellow-500 to-amber-600 text-black" : "text-yellow-400 hover:bg-yellow-500/10"}`}
+            className="w-10 h-10 p-0"
           >
             <ImageIcon className="w-4 h-4" />
           </Button>
@@ -183,7 +183,7 @@ export default function EditorPage() {
             variant={tool === "rectangle" ? "default" : "ghost"}
             size="sm"
             onClick={() => setTool("rectangle")}
-            className={`w-10 h-10 p-0 ${tool === "rectangle" ? "bg-gradient-to-r from-yellow-500 to-amber-600 text-black" : "text-yellow-400 hover:bg-yellow-500/10"}`}
+            className="w-10 h-10 p-0"
           >
             <Square className="w-4 h-4" />
           </Button>
@@ -191,38 +191,22 @@ export default function EditorPage() {
             variant={tool === "circle" ? "default" : "ghost"}
             size="sm"
             onClick={() => setTool("circle")}
-            className={`w-10 h-10 p-0 ${tool === "circle" ? "bg-gradient-to-r from-yellow-500 to-amber-600 text-black" : "text-yellow-400 hover:bg-yellow-500/10"}`}
+            className="w-10 h-10 p-0"
           >
             <Circle className="w-4 h-4" />
           </Button>
-          <Separator className="w-8 bg-yellow-500/30" />
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setShowAI(!showAI)}
-            className={`w-10 h-10 p-0 ${showAI ? "bg-yellow-500/20 text-yellow-400" : "text-yellow-400 hover:bg-yellow-500/10"}`}
-          >
+          <Separator className="w-8" />
+          <Button variant="ghost" size="sm" onClick={() => setShowAI(!showAI)} className="w-10 h-10 p-0">
             <Wand2 className="w-4 h-4" />
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setShowTemplates(!showTemplates)}
-            className={`w-10 h-10 p-0 ${showTemplates ? "bg-yellow-500/20 text-yellow-400" : "text-yellow-400 hover:bg-yellow-500/10"}`}
-          >
+          <Button variant="ghost" size="sm" onClick={() => setShowTemplates(!showTemplates)} className="w-10 h-10 p-0">
             <Grid className="w-4 h-4" />
           </Button>
         </div>
 
         {/* Secondary Sidebar */}
-        <div className="w-64 bg-black/20 backdrop-blur-xl border-r border-yellow-500/20">
-          {showAI && (
-            <AIDesignAgent
-              onAddElement={addElement}
-              onApplyPalette={handleApplyPalette}
-              onApplyContent={handleApplyContent}
-            />
-          )}
+        <div className="w-64 bg-white border-r">
+          {showAI && <AIDesignAgent onAddElement={addElement} onAddElements={addElements} currentElements={elements} />}
           {showTemplates && (
             <TemplateGallery
               onSelectTemplate={(template) => {
@@ -233,37 +217,21 @@ export default function EditorPage() {
           )}
           {!showAI && !showTemplates && (
             <div className="p-4">
-              <h3 className="font-semibold mb-4 text-yellow-400">Royal Tools</h3>
+              <h3 className="font-semibold mb-4">Quick Actions</h3>
               <div className="space-y-2">
-                <Button
-                  variant="outline"
-                  className="w-full justify-start border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10"
-                  onClick={() => addElement("text")}
-                >
+                <Button variant="outline" className="w-full justify-start" onClick={() => addElement("text")}>
                   <Type className="w-4 h-4 mr-2" />
-                  Add Royal Text
+                  Add Text
                 </Button>
-                <Button
-                  variant="outline"
-                  className="w-full justify-start border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10"
-                  onClick={() => addElement("image")}
-                >
+                <Button variant="outline" className="w-full justify-start" onClick={() => addElement("image")}>
                   <ImageIcon className="w-4 h-4 mr-2" />
                   Add Image
                 </Button>
-                <Button
-                  variant="outline"
-                  className="w-full justify-start border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10"
-                  onClick={() => addElement("rectangle")}
-                >
+                <Button variant="outline" className="w-full justify-start" onClick={() => addElement("rectangle")}>
                   <Square className="w-4 h-4 mr-2" />
                   Add Rectangle
                 </Button>
-                <Button
-                  variant="outline"
-                  className="w-full justify-start border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10"
-                  onClick={() => addElement("circle")}
-                >
+                <Button variant="outline" className="w-full justify-start" onClick={() => addElement("circle")}>
                   <Circle className="w-4 h-4 mr-2" />
                   Add Circle
                 </Button>
@@ -275,59 +243,31 @@ export default function EditorPage() {
         {/* Main Canvas Area */}
         <div className="flex-1 flex flex-col">
           {/* Canvas Toolbar */}
-          <div className="bg-black/20 backdrop-blur-xl border-b border-yellow-500/20 px-4 py-2 flex items-center justify-between">
+          <div className="bg-white border-b px-4 py-2 flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <Button
-                variant={showGrid ? "default" : "outline"}
-                size="sm"
-                onClick={() => setShowGrid(!showGrid)}
-                className={
-                  showGrid
-                    ? "bg-gradient-to-r from-yellow-500 to-amber-600 text-black"
-                    : "border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10"
-                }
-              >
+              <Button variant={showGrid ? "default" : "outline"} size="sm" onClick={() => setShowGrid(!showGrid)}>
                 <Grid className="w-4 h-4" />
               </Button>
-              <Button
-                variant={showRulers ? "default" : "outline"}
-                size="sm"
-                onClick={() => setShowRulers(!showRulers)}
-                className={
-                  showRulers
-                    ? "bg-gradient-to-r from-yellow-500 to-amber-600 text-black"
-                    : "border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10"
-                }
-              >
+              <Button variant={showRulers ? "default" : "outline"} size="sm" onClick={() => setShowRulers(!showRulers)}>
                 <Ruler className="w-4 h-4" />
               </Button>
             </div>
 
             <div className="flex items-center space-x-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setZoom(Math.max(25, zoom - 25))}
-                className="border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10"
-              >
+              <Button variant="outline" size="sm" onClick={() => setZoom(Math.max(25, zoom - 25))}>
                 <ZoomOut className="w-4 h-4" />
               </Button>
-              <span className="text-sm font-medium w-12 text-center text-yellow-400">{zoom}%</span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setZoom(Math.min(400, zoom + 25))}
-                className="border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10"
-              >
+              <span className="text-sm font-medium w-12 text-center">{zoom}%</span>
+              <Button variant="outline" size="sm" onClick={() => setZoom(Math.min(400, zoom + 25))}>
                 <ZoomIn className="w-4 h-4" />
               </Button>
             </div>
           </div>
 
           {/* Canvas */}
-          <div className="flex-1 overflow-auto bg-gradient-to-br from-gray-800 to-gray-900 p-8">
+          <div className="flex-1 overflow-auto bg-gray-100 p-8">
             <div
-              className="mx-auto bg-white shadow-2xl shadow-yellow-500/10 border border-yellow-500/20"
+              className="mx-auto bg-white shadow-lg"
               style={{ width: "800px", height: "600px", position: "relative" }}
             >
               {showGrid && (
@@ -335,7 +275,7 @@ export default function EditorPage() {
                   className="absolute inset-0 opacity-20"
                   style={{
                     backgroundImage:
-                      "linear-gradient(#FFD700 1px, transparent 1px), linear-gradient(90deg, #FFD700 1px, transparent 1px)",
+                      "linear-gradient(#ccc 1px, transparent 1px), linear-gradient(90deg, #ccc 1px, transparent 1px)",
                     backgroundSize: "20px 20px",
                   }}
                 />
@@ -350,9 +290,7 @@ export default function EditorPage() {
                   <div
                     key={element.id}
                     className={`absolute cursor-pointer border-2 ${
-                      selectedElement === element.id
-                        ? "border-yellow-500 shadow-lg shadow-yellow-500/25"
-                        : "border-transparent"
+                      selectedElement === element.id ? "border-blue-500" : "border-transparent"
                     } ${!element.visible ? "opacity-50" : ""}`}
                     style={{
                       left: element.x,
@@ -401,11 +339,11 @@ export default function EditorPage() {
         </div>
 
         {/* Right Sidebar */}
-        <div className="w-80 bg-black/20 backdrop-blur-xl border-l border-yellow-500/20 flex flex-col">
-          <div className="p-4 border-b border-yellow-500/20">
+        <div className="w-80 bg-white border-l flex flex-col">
+          <div className="p-4 border-b">
             <div className="flex items-center space-x-2">
-              <Layers className="w-5 h-5 text-yellow-500" />
-              <h3 className="font-semibold text-yellow-400">Layers</h3>
+              <Layers className="w-5 h-5" />
+              <h3 className="font-semibold">Layers</h3>
             </div>
           </div>
 
@@ -420,10 +358,10 @@ export default function EditorPage() {
 
           {selectedElementData && (
             <>
-              <div className="p-4 border-b border-yellow-500/20">
+              <div className="p-4 border-b">
                 <div className="flex items-center space-x-2">
-                  <Settings className="w-5 h-5 text-yellow-500" />
-                  <h3 className="font-semibold text-yellow-400">Properties</h3>
+                  <Settings className="w-5 h-5" />
+                  <h3 className="font-semibold">Properties</h3>
                 </div>
               </div>
 
