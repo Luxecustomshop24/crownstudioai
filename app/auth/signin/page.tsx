@@ -1,17 +1,19 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import type React from "react"
+
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import CrownLogo from "@/components/crown-logo"
+import { CrownLogo } from "@/components/crown-logo"
 import { Crown, Mail, Lock, Loader2, CheckCircle, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 
 export default function SignInPage() {
-  const [formData, setFormData] = useState<{ email: string; password: string }>({
+  const [formData, setFormData] = useState({
     email: "",
     password: "",
   })
@@ -78,9 +80,6 @@ export default function SignInPage() {
               <div className="flex items-center space-x-2">
                 <CheckCircle className="w-5 h-5 text-green-400" />
                 <p className="text-green-300 text-sm">{message}</p>
-                <Link href="/auth/reset-password" className="ml-2 text-yellow-400 underline">
-                  Reset Password
-                </Link>
               </div>
             </div>
           )}
@@ -119,11 +118,6 @@ export default function SignInPage() {
                   className="pl-10 bg-black/20 border-yellow-500/30 text-white placeholder:text-gray-400 focus:border-yellow-500"
                   required
                 />
-              </div>
-              <div className="text-right">
-                <Link href="/auth/forgot-password" className="text-yellow-400 hover:text-yellow-300 text-sm font-medium">
-                  Forgot your password?
-                </Link>
               </div>
             </div>
 
